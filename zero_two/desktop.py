@@ -38,7 +38,7 @@ class Desktop:
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "AUTOMATION  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "INTELLIGENCE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
         corpo = tk.Frame(janela, bg=FUNDO)
@@ -56,8 +56,9 @@ class Desktop:
             ("Data e hora", "hora"),
             ("Guardar nota", "guarde "),
             ("Consultar notas", "memórias"),
-            ("Esquecer nota", "esqueça "),
+            ("Contexto atual", "contexto"),
             ("Rotinas", "rotinas"),
+            ("Sugestões", "sugestões"),
         ]
         if agente.modelo is not None:
             atalhos.append(("Modelo local", "ia "))
@@ -189,6 +190,7 @@ class Desktop:
         if self.ocupado:
             return
         self.adicionar("ZERO TWO", "A conversa fica nesta janela e não é salva automaticamente.\n"
+                       "O contexto de projeto é temporário e pode ser limpo com limpar contexto.\n"
                        "Notas, tarefas, rotinas e caminhos de projetos são locais, sem criptografia própria. Não guarde senhas.\n"
                        "Use memórias para consultar chaves ou limpar memória para solicitar exclusão.\n"
                        "A IA recebe somente o texto enviado com o prefixo ia. "

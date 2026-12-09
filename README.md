@@ -1,4 +1,4 @@
-# Zero Two — 0.7.0
+# Zero Two — 0.8.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -64,6 +64,18 @@ sessão de desenvolvimento 50 minutos
 Caju precisa estar previamente cadastrado. A rotina só aceita habilidades expressamente autorizadas: atalhos conhecidos, consulta/abertura de projetos cadastrados, lista de tarefas, informações do sistema e início dos relógios. Não aceita shell, comandos de IA, alteração de notas, exclusão de arquivos, rotinas aninhadas nem acesso arbitrário a URLs. A prévia exige confirmação específica em até 30 segundos; cancelar ou outro comando invalida a pendência. Os pré-requisitos de projetos e relógios são verificados antes de abrir aplicativos. A sequência para em falhas de abertura e apresenta relatório; efeitos já realizados não são revertidos.
 
 Sessões de estudo/desenvolvimento são atalhos para lista de tarefas e timer. Não há execução agendada, contínua ou depois que o aplicativo fecha. Os atalhos da interface preenchem comandos para revisão. Rotinas não são criptografadas e limpar memória remove apenas notas.
+
+## Intelligence: contexto e recuperação local
+
+- selecionar projeto Caju: define explicitamente a referência da sessão; o projeto deve estar cadastrado.
+- contexto: mostra projeto atual e até cinco referências recentes.
+- analisar esse projeto: consulta o projeto selecionado, sem modificar arquivos.
+- editar projeto atual ou abrir projeto atual: apresenta o alvo e exige confirmar referência em até 30 segundos. Cancelar ou outro comando invalida a confirmação.
+- sugestões: indica ações relacionadas ao projeto atual, sem executá-las.
+- buscar nas notas Java: busca lexical local em notas, tarefas e nomes de projetos, até 500 registros por categoria, mostrando até 10 resultados; não pesquisa conteúdo de arquivos.
+- limpar contexto: remove apenas referências temporárias.
+
+O contexto não grava histórico de conversa nem envia dados ao modelo opcional. Expira 30 minutos após a última seleção explícita, ou ao fechar a aplicação. A recuperação usa correspondência lexical, não embeddings nem inferência generativa. Referências só são resolvidas em comandos específicos; rotinas continuam exigindo nomes explícitos.
 
 ## Comandos
 

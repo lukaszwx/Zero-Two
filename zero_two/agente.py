@@ -11,6 +11,7 @@ from .memoria import Memoria
 from .utilidades import Tarefas, Tempo, registrar_utilidades
 from .workspace import Workspace, registrar_workspace
 from .automacao import Rotinas, validar_passos, descrever, executar_passos
+from .contexto import Contexto, buscar_local
 
 
 class ZeroTwo:
@@ -18,6 +19,9 @@ class ZeroTwo:
         self.memoria = memoria if memoria is not None else Memoria()
         self.modelo = modelo
         self.registro = Registro()
+        self.contexto = Contexto()
+        self._referencia_pendente = None
+        self._referencia_ate = 0
         self.tarefas = Tarefas(self.memoria.caminho)
         self.tempo = Tempo()
         registrar_utilidades(self.registro, self.tarefas, self.tempo)
@@ -42,11 +46,29 @@ class ZeroTwo:
     def responder(self, texto):
         if not isinstance(texto, str) or len(texto) > 1000:
             self._rotina_pendente = None
+            self._referencia_pendente = None
             self._atalho_pendente = None
             self._confirmacao_ate = 0
             return "Informe um comando de até 1000 caracteres."
         intencao, argumentos = reconhecer(texto)
+        if intencao == "desconhecida" and texto.strip().casefold() == "confirmar referência":
+            intencao = "contexto_confirmar"
         try:
+            self.contexto.verificar()
+            if intencao == "contexto_confirmar":
+                pendente = self._referencia_pendente
+                self._referencia_pendente = None
+                self._rotina_pendente = None
+                self._atalho_pendente = None
+                self._confirmacao_ate = 0
+                if pendente is None or monotonic() >= self._referencia_ate:
+                    return "Nenhuma referência aguardando confirmação."
+                habilidade, nome, caminho = pendente
+                localizado = self.workspace._localizar(nome)
+                if not localizado or localizado[1] != caminho:
+                    return "Projeto alterado ou indisponível. Selecione novamente."
+                return self.registro.obter(habilidade).executar(nome=nome)
+            self._referencia_pendente = None
             if intencao == "rotina_confirmar":
                 pendente = self._rotina_pendente
                 self._rotina_pendente = None
@@ -99,6 +121,42 @@ class ZeroTwo:
                     return self.rotinas.cadastrar(**argumentos)
                 except ValueError as erro:
                     return str(erro)
+            if intencao == "contexto_ver":
+                return self.contexto.descrever()
+            if intencao == "contexto_limpar":
+                self.contexto.limpar()
+                return "Contexto da sessão limpo. Dados persistentes preservados."
+            if intencao == "contexto_selecionar":
+                localizado = self.workspace._localizar(argumentos["nome"])
+                if localizado is None:
+                    return "Projeto não cadastrado."
+                self.contexto.selecionar(localizado[0])
+                return "Projeto atual: " + localizado[0]
+            if intencao == "contexto_buscar":
+                return buscar_local(argumentos["consulta"], self.memoria, self.tarefas, self.workspace)
+            if intencao == "contexto_sugerir":
+                if self.contexto.projeto:
+                    localizado = self.workspace._localizar(self.contexto.projeto)
+                    if localizado:
+                        return ("Sugestões para " + localizado[0] +
+                                ": analisar projeto atual; editar projeto atual; tarefas; foco 25 minutos. "
+                                "Nenhuma ação executada.")
+                    self.contexto.remover(self.contexto.projeto)
+                return "Sugestões: meus projetos; selecionar projeto NOME; tarefas; foco 25 minutos."
+            if intencao in ("contexto_analisar", "contexto_abrir", "contexto_editar"):
+                nome = self.contexto.projeto
+                if not nome:
+                    return "Nenhum projeto selecionado. Use selecionar projeto NOME."
+                localizado = self.workspace._localizar(nome)
+                if localizado is None:
+                    self.contexto.remover(nome)
+                    return "Projeto não cadastrado. Selecione outro."
+                habilidade = "projetos_" + intencao.removeprefix("contexto_")
+                if intencao == "contexto_analisar":
+                    return self.registro.obter(habilidade).executar(nome=nome)
+                self._referencia_pendente = (habilidade, nome, localizado[1])
+                self._referencia_ate = monotonic() + 30
+                return f"Projeto: {nome}. Ação: {habilidade.removeprefix('projetos_')}. Digite confirmar referência em até 30 segundos ou cancelar."
             if intencao == "conversar":
                 if self.modelo is None:
                     return "IA opcional desativada. As ferramentas locais continuam disponíveis."
@@ -117,6 +175,7 @@ class ZeroTwo:
                         "\nComputador: sistema"
                         "\nProjetos: cadastrar projeto NOME=CAMINHO | projetos | analisar projeto NOME | abrir projeto NOME | editar projeto NOME | remover projeto NOME"
                         "\nRotinas: criar rotina NOME=ACAO | ACAO (separe com barra vertical); rotinas; ver rotina NOME; executar rotina NOME; remover rotina NOME; foco 25 minutos"
+                        "\nContexto: selecionar projeto NOME | contexto | analisar projeto atual | editar projeto atual | sugestões | buscar nas notas TEXTO | limpar contexto"
                         "\nIA opcional: ia sua pergunta")
             if intencao == "abrir":
                 alvo = argumentos["alvo"]
@@ -131,7 +190,10 @@ class ZeroTwo:
             habilidade = self.registro.obter(intencao)
             if habilidade is None:
                 return "Ainda não reconheço esse pedido. Digite ajuda."
-            return habilidade.executar(**argumentos)
+            resposta = habilidade.executar(**argumentos)
+            if intencao == "projetos_remover":
+                self.contexto.remover(argumentos["nome"])
+            return resposta
         except (ValueError, SyntaxError, ArithmeticError, TypeError, OSError,
                 RecursionError, sqlite3.Error):
             return "Não consegui executar esse pedido. Confira os valores ou o aplicativo."

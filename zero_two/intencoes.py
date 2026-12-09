@@ -4,6 +4,7 @@ import unicodedata
 from .utilidades import reconhecer_utilidade
 from .workspace import reconhecer_workspace
 from .automacao import reconhecer_automacao
+from .contexto import reconhecer_contexto
 
 
 def normalizar(texto):
@@ -49,6 +50,10 @@ def reconhecer(texto):
     comando = normalizar(texto).rstrip("?!.")
     if comando in FIXOS:
         return FIXOS[comando], {}
+
+    contexto = reconhecer_contexto(texto, comando)
+    if contexto is not None:
+        return contexto
 
     utilidade = reconhecer_utilidade(texto, comando)
     if utilidade is not None:
