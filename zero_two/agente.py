@@ -8,6 +8,7 @@ from .intencoes import reconhecer, ALVOS
 from .ferramentas import FERRAMENTAS
 from .habilidades import Registro
 from .memoria import Memoria
+from .utilidades import Tarefas, Tempo, registrar_utilidades
 
 
 class ZeroTwo:
@@ -15,6 +16,9 @@ class ZeroTwo:
         self.memoria = memoria if memoria is not None else Memoria()
         self.modelo = modelo
         self.registro = Registro()
+        self.tarefas = Tarefas(self.memoria.caminho)
+        self.tempo = Tempo()
+        registrar_utilidades(self.registro, self.tarefas, self.tempo)
         self._confirmacao_ate = 0
         self._atalho_pendente = None
         self._atalho_ate = 0
@@ -63,6 +67,9 @@ class ZeroTwo:
                 return (FERRAMENTAS["ajuda"]() +
                         "\nMemória: guarde chave=valor | lembrar chave | memórias | esqueça chave | limpar memória"
                         "\nExemplos naturais: quanto é 2+2? | pode abrir GitHub? | procure sobre Python"
+                        "\nTarefas: adicionar tarefa TEXTO | tarefas | concluir tarefa ID | tarefas concluídas | reabrir tarefa ID"
+                        "\nTempo: iniciar/pausar/zerar cronômetro | cronômetro | temporizador 5 minutos | cancelar temporizador"
+                        "\nComputador: sistema"
                         "\nIA opcional: ia sua pergunta")
             if intencao == "abrir":
                 alvo = argumentos["alvo"]

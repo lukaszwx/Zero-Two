@@ -18,6 +18,8 @@ class TestDesktop(unittest.TestCase):
         from zero_two.desktop import Desktop
         self.agente = Mock()
         self.agente.modelo = None
+        from zero_two.utilidades import Tempo
+        self.agente.tempo = Tempo()
         self.agente.responder.return_value = "4"
         self.app = Desktop(self.janela, self.agente, "modelo-teste")
         self.addCleanup(self.app.fechar)

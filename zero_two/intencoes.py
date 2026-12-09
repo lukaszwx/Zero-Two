@@ -1,6 +1,7 @@
 """Compreensão por regras: frases naturais, argumentos preservados e sugestões."""
 import re
 import unicodedata
+from .utilidades import reconhecer_utilidade
 
 
 def normalizar(texto):
@@ -46,6 +47,10 @@ def reconhecer(texto):
     comando = normalizar(texto).rstrip("?!.")
     if comando in FIXOS:
         return FIXOS[comando], {}
+
+    utilidade = reconhecer_utilidade(texto, comando)
+    if utilidade is not None:
+        return utilidade
 
     # O argumento bruto não perde acentos, caixa, pontuação ou espaços.
     partes = texto.split(maxsplit=1)

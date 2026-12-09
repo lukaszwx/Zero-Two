@@ -37,7 +37,7 @@ class Desktop:
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "IDENTITY  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "UTILITY  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
         corpo = tk.Frame(janela, bg=FUNDO)
@@ -93,6 +93,17 @@ class Desktop:
         tk.Label(descricao, textvariable=self.estado, bg=FUNDO, fg=VERDE,
                  font=("Segoe UI", 11)).pack(anchor="w")
         self.botao(cabecalho, "Limpar tela", self.limpar_tela).pack(side="right")
+
+        utilidades = tk.Frame(principal, bg=FUNDO)
+        utilidades.pack(fill="x", pady=(0, 8))
+        for nome, comando in [("Tarefas", "tarefas"), ("Cronômetro", "iniciar cronômetro"),
+                              ("Timer", "temporizador "), ("Sistema", "sistema")]:
+            botao = self.botao(utilidades, nome, lambda texto=comando: self.rascunho(texto))
+            botao.pack(side="left", padx=(0, 4))
+            self.atalhos.append(botao)
+        self.relogio_util = tk.StringVar(master=janela, value="")
+        tk.Label(principal, textvariable=self.relogio_util, bg=FUNDO, fg=MUTED,
+                 font=("Segoe UI", 10), anchor="w").pack(fill="x", pady=(0, 8))
 
         area = tk.Frame(principal, bg=PAINEL)
         area.pack(fill="both", expand=True)
@@ -240,6 +251,12 @@ class Desktop:
                 self.adicionar("ZERO TWO", "Revise a transcrição e envie." if valor else "Não captei fala.")
             else:
                 self.adicionar("ZERO TWO", valor)
+        aviso = self.agente.tempo.aviso()
+        if aviso:
+            self.adicionar("ZERO TWO", aviso)
+            self.janela.bell()
+        self.relogio_util.set(self.agente.tempo.cronometro_status() + "  |  " +
+                              self.agente.tempo.temporizador_status())
         # Anima apenas um arco durante processamento; nenhum loop gráfico pesado.
         if self.ocupado:
             self.fase = (self.fase + 13) % 360

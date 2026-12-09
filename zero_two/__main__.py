@@ -1,4 +1,5 @@
 import argparse
+from threading import Event, Thread
 from . import __version__
 from .agente import ZeroTwo
 from .intencoes import normalizar
@@ -24,16 +25,30 @@ def main():
         return
     print(f"ZERO TWO | Núcleo local {__version__}")
     print("Digite ajuda para ver os comandos.")
-    while True:
-        try:
-            texto = input("\nVocê: ")
-        except (EOFError, KeyboardInterrupt):
-            print("\nAté logo.")
-            break
-        if normalizar(texto) == "sair":
-            print("Até logo.")
-            break
-        print("Zero Two:", agente.responder(texto))
+    encerrar = Event()
+
+    def verificar_tempo():
+        while not encerrar.wait(0.2):
+            aviso = agente.tempo.aviso()
+            if aviso:
+                print("\nZero Two:", aviso, flush=True)
+
+    observador = Thread(target=verificar_tempo, daemon=True)
+    observador.start()
+    try:
+        while True:
+            try:
+                texto = input("\nVocê: ")
+            except (EOFError, KeyboardInterrupt):
+                print("\nAté logo.")
+                break
+            if normalizar(texto) == "sair":
+                print("Até logo.")
+                break
+            print("Zero Two:", agente.responder(texto))
+    finally:
+        encerrar.set()
+        observador.join(timeout=1)
 
 
 if __name__ == "__main__":

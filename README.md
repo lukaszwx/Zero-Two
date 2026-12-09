@@ -1,4 +1,4 @@
-# Zero Two — 0.4.0
+# Zero Two — 0.5.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -22,6 +22,15 @@ Exemplos: "Zero Two, quanto é 2+2?", "Você pode abrir o GitHub?", "procure sob
 
 Se um nome de atalho permitido estiver escrito incorretamente, o sistema pode sugerir uma única correspondência. Só executa depois de receber "confirmar atalho" em até 30 segundos. "cancelar" ou outro comando invalida a sugestão. Não interpreta frases vagas como comandos nem abre URLs arbitrárias.
 
+## Utility: produtividade offline
+
+- Tarefas: adicionar tarefa Estudar Java; tarefas; concluir tarefa 1; tarefas concluídas; reabrir tarefa 1. Persistem no mesmo banco SQLite, em tabela separada das notas. Limpar memória remove somente notas.
+- Cronômetro: iniciar cronômetro; cronômetro; pausar cronômetro; retomar cronômetro; zerar cronômetro.
+- Temporizador: temporizador 5 minutos (1 segundo a 24 horas); temporizador; cancelar temporizador. Um por vez, aviso na janela ou terminal quando expira. Ambos os relógios são exclusivos da sessão e não funcionam após fechar o aplicativo.
+- Sistema: informações locais do SO, arquitetura, processadores lógicos e espaço em disco da pasta pessoal. Não envia dados a serviços externos.
+
+A central desktop apresenta atalhos e estado dos relógios. Não há lembretes em segundo plano após encerrar o programa.
+
 ## Comandos
 
 | Exemplo | Ação |
@@ -37,7 +46,7 @@ Se um nome de atalho permitido estiver escrito incorretamente, o sistema pode su
 | esqueça projeto | Exclui uma nota |
 | limpar memória | Pede confirmação por 30 segundos |
 
-A memória usa SQLite em ~/.zero_two/memoria.sqlite3; --memoria permite outro caminho. Não salva conversas automaticamente. As notas não são criptografadas pelo app; não use para senhas. Exclusões são lógicas, não apagamento forense.
+A memória usa SQLite em ~/.zero_two/memoria.sqlite3; --memoria permite outro caminho. Não salva conversas automaticamente. As notas e tarefas não são criptografadas pelo app; não use para senhas. Exclusões são lógicas, não apagamento forense.
 
 ## IA opcional
 
