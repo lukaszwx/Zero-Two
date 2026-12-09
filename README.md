@@ -1,47 +1,65 @@
-# Zero Two
+# Zero Two — 0.2.0
 
-Assistente pessoal local e modular em Python. Uma evolução do bot Discord original, incorporando conceitos selecionados do projeto [Akame](https://github.com/lukaszwx/Akame/tree/86c81cfeaff900e80cdbd3e024b324031e726cf7).
+Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
-## Núcleo 0.1.0
-
-- Reconhecimento determinístico de intenções em português.
-- Registro de ferramentas e execução limitada a comandos conhecidos.
-- Calculadora AST com limites de recursos, data, hora e utilidades.
-- Pesquisa e atalhos explícitos no navegador; calculadora e bloco de notas no Windows.
-- Sem Llama, Ollama, chave de API ou serviço obrigatório.
-
-Não é um chatbot generativo. Pedidos desconhecidos não executam ações. Pesquisas e sites abrem o navegador e podem exigir internet.
-
-## Executar
-
-Python 3.10 ou superior, a partir da raiz do repositório:
+## Executar (Python 3.10+)
 
 ```sh
 python -m zero_two
+python -m zero_two --desktop
 python -m unittest discover -s tests -v
 ```
 
-Experimente: `oi`, `ajuda`, `calc (2+3)*4`, `calc 5!`, `hora`, `abra GitHub`, `pesquise Python`, `sair`.
+A interface desktop usa Tkinter, que pode precisar de instalação separada em algumas distribuições Linux.
+
+## Comandos
+
+| Exemplo | Ação |
+|---|---|
+| ajuda | Lista de comandos |
+| calc (2+3)*4 | Calculadora AST limitada |
+| hora / data | Hora ou data local |
+| abra GitHub | Atalho permitido |
+| pesquise Python | Abre pesquisa no navegador |
+| guarde projeto=Java | Salva uma nota explicitamente |
+| lembrar projeto | Recupera uma nota |
+| memórias | Lista até 100 chaves |
+| esqueça projeto | Exclui uma nota |
+| limpar memória | Pede confirmação por 30 segundos |
+
+A memória usa SQLite em ~/.zero_two/memoria.sqlite3; --memoria permite outro caminho. Não salva conversas automaticamente. As notas não são criptografadas pelo app; não use para senhas. Exclusões são lógicas, não apagamento forense.
+
+## IA opcional
+
+Com Ollama instalado e um modelo local disponível:
+```sh
+python -m zero_two --desktop --modelo NOME_DO_MODELO
+```
+
+Digite "ia sua pergunta" para consultar o modelo. O adaptador utiliza apenas HTTP em 127.0.0.1:11434. Não envia notas nem histórico automaticamente; não executa respostas como comandos. Outras implementações podem seguir o protocolo Modelo. Sem modelo, os demais recursos funcionam.
+
+## Voz opcional
+
+```sh
+python -m pip install -r requirements-voz.txt
+python -m zero_two --desktop --voz-modelo CAMINHO_MODELO_VOSK_PT
+```
+
+Instale separadamente um modelo Vosk em português. A interface oferece captura manual de cinco segundos e transcrição para revisão antes de enviar. A leitura por voz usa pyttsx3, depende das vozes e drivers instalados e é desativada por padrão. Sem voz, nenhum pacote de áudio é necessário. Não há escuta contínua.
 
 ## Arquitetura
 
-```text
-zero_two/
-  __main__.py     Interface de terminal
-  agente.py       Coordenação e tratamento de erros
-  intencoes.py    Normalização e reconhecimento
-  ferramentas.py Registro e implementações de ferramentas
-  matematica.py   Avaliador AST limitado
-tests/           Testes unitários
-```
+- agente.py: coordena intenção, registro, memória e modelo opcional.
+- intencoes.py: comandos determinísticos com normalização Unicode e preservação de argumentos.
+- habilidades.py: registro explícito por instância.
+- memoria.py: SQLite com operações parametrizadas.
+- modelos.py: protocolo e adaptador Ollama local.
+- desktop.py e voz.py: interfaces e áudio opcionais.
+- matematica.py e ferramentas.py: habilidades locais, sem shell arbitrário.
 
-## História e decisões
+Para novas habilidades, registre uma função e uma intenção explícita; não carregue plugins de terceiros automaticamente.
 
-- Zero Two original: saudação, utilidades, calculadora AST e identidade.
-- Akame: normalização Unicode, roteamento por intenção, registro explícito de ferramentas e atalhos de sistema.
-- O classificador e o agente dependentes de Ollama não foram copiados. Controle de mídia por teclas globais também ficou de fora, pois não é específico do Spotify.
-- Os arquivos originais `bot.py`, `zerotwo.py` e `cogs/` permanecem intactos como legado. O arquivo `requirements-discord.txt` registra as dependências antigas; o bot não foi revalidado e não é a entrada principal.
+## Legado e limites
 
-## Próximas etapas (não implementadas)
+O bot Discord original (bot.py, zerotwo.py e cogs/) continua preservado, com requirements-discord.txt separado. A Akame não foi alterada. A nova interface não pretende ser um chatbot generativo completo. Reconhecimento é por regras, não aprendizado de máquina. Não há instalador, controle global de mídia, integração Discord moderna ou automação autônoma. Integrações reais de áudio, desktop e modelos exigem validação no computador do usuário.
 
-Memória local com consentimento e exclusão, interface desktop, adaptadores opcionais de modelos, integração Discord como canal opcional, e confirmação para ações sensíveis. Cada integração deve ser testável isoladamente.

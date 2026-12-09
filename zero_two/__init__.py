@@ -1,2 +1,2 @@
-"""Núcleo da assistente Zero Two."""
-__version__ = "0.1.0"
+"""Zero Two: assistente local modular."""
+__version__ = "0.2.0"
