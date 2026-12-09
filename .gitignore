@@ -22,3 +22,18 @@ __pycache__/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Dados locais
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-wal
+*.db-shm
+xp_data.json
+
+# Empacotamento local
+/dist/
+/build/
+*.spec
+zero_two/assets/zero_two.ico

@@ -1,0 +1,4 @@
+# Instalação opcional; dependências de áudio do sistema podem ser necessárias.
+pyttsx3
+vosk
+sounddevice
