@@ -1,2 +1,1 @@
-discord.py = 2.5.2
-python-dotenv =  1.1.0
+# Zero Two: Python 3.10+; nenhuma dependência externa obrigatória.
