@@ -3,6 +3,7 @@ import re
 import unicodedata
 from .utilidades import reconhecer_utilidade
 from .workspace import reconhecer_workspace
+from .automacao import reconhecer_automacao
 
 
 def normalizar(texto):
@@ -56,6 +57,10 @@ def reconhecer(texto):
     workspace = reconhecer_workspace(texto, comando)
     if workspace is not None:
         return workspace
+
+    automacao = reconhecer_automacao(texto, comando)
+    if automacao is not None:
+        return automacao
 
     # O argumento bruto não perde acentos, caixa, pontuação ou espaços.
     partes = texto.split(maxsplit=1)

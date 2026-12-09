@@ -10,6 +10,7 @@ from .habilidades import Registro
 from .memoria import Memoria
 from .utilidades import Tarefas, Tempo, registrar_utilidades
 from .workspace import Workspace, registrar_workspace
+from .automacao import Rotinas, validar_passos, descrever, executar_passos
 
 
 class ZeroTwo:
@@ -22,6 +23,12 @@ class ZeroTwo:
         registrar_utilidades(self.registro, self.tarefas, self.tempo)
         self.workspace = Workspace(self.memoria.caminho)
         registrar_workspace(self.registro, self.workspace)
+        self.rotinas = Rotinas(self.memoria.caminho, reconhecer)
+        self._rotina_pendente = None
+        self._rotina_ate = 0
+        self.registro.registrar("rotinas_cadastrar", self.rotinas.cadastrar)
+        self.registro.registrar("rotinas_listar", self.rotinas.listar)
+        self.registro.registrar("rotinas_remover", self.rotinas.remover)
         self._confirmacao_ate = 0
         self._atalho_pendente = None
         self._atalho_ate = 0
@@ -34,9 +41,21 @@ class ZeroTwo:
 
     def responder(self, texto):
         if not isinstance(texto, str) or len(texto) > 1000:
+            self._rotina_pendente = None
+            self._atalho_pendente = None
+            self._confirmacao_ate = 0
             return "Informe um comando de até 1000 caracteres."
         intencao, argumentos = reconhecer(texto)
         try:
+            if intencao == "rotina_confirmar":
+                pendente = self._rotina_pendente
+                self._rotina_pendente = None
+                self._atalho_pendente = None
+                self._confirmacao_ate = 0
+                if pendente is None or self._rotina_ate <= monotonic():
+                    return "Nenhuma rotina aguardando confirmação."
+                return executar_passos(pendente, self.registro, self.workspace, self.tempo)
+            self._rotina_pendente = None
             if intencao == "confirmar_atalho":
                 alvo = self._atalho_pendente
                 self._atalho_pendente = None
@@ -57,6 +76,29 @@ class ZeroTwo:
             if intencao == "limpar":
                 self._confirmacao_ate = monotonic() + 30
                 return "Isso remove todas as notas. Digite confirmar limpar memória em até 30 segundos."
+            if intencao in ("rotinas_executar", "rotinas_ver", "rotina_sessao"):
+                if intencao == "rotina_sessao":
+                    minutos = argumentos["minutos"]
+                    if not 1 <= minutos <= 1440:
+                        return "Escolha entre 1 e 1440 minutos."
+                    nome = "Sessão de " + argumentos["tipo"]
+                    passos = validar_passos(["tarefas", f"temporizador {minutos} minutos"], reconhecer)
+                else:
+                    rotina = self.rotinas.obter(argumentos["nome"])
+                    if rotina is None:
+                        return "Rotina não cadastrada."
+                    nome, passos = rotina
+                previa = descrever(nome, passos)
+                if intencao == "rotinas_ver":
+                    return previa
+                self._rotina_pendente = passos
+                self._rotina_ate = monotonic() + 30
+                return previa + "\nDigite confirmar rotina em até 30 segundos ou cancelar."
+            if intencao == "rotinas_cadastrar":
+                try:
+                    return self.rotinas.cadastrar(**argumentos)
+                except ValueError as erro:
+                    return str(erro)
             if intencao == "conversar":
                 if self.modelo is None:
                     return "IA opcional desativada. As ferramentas locais continuam disponíveis."
@@ -74,6 +116,7 @@ class ZeroTwo:
                         "\nTempo: iniciar/pausar/zerar cronômetro | cronômetro | temporizador 5 minutos | cancelar temporizador"
                         "\nComputador: sistema"
                         "\nProjetos: cadastrar projeto NOME=CAMINHO | projetos | analisar projeto NOME | abrir projeto NOME | editar projeto NOME | remover projeto NOME"
+                        "\nRotinas: criar rotina NOME=ACAO | ACAO (separe com barra vertical); rotinas; ver rotina NOME; executar rotina NOME; remover rotina NOME; foco 25 minutos"
                         "\nIA opcional: ia sua pergunta")
             if intencao == "abrir":
                 alvo = argumentos["alvo"]

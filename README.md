@@ -1,4 +1,4 @@
-# Zero Two — 0.6.0
+# Zero Two — 0.7.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -44,6 +44,26 @@ Comandos (informe um caminho absoluto da sua máquina):
 No desktop, Cadastrar projeto abre um seletor de pasta e prepara o comando para revisão. Os nomes são comparados sem acentos e sem distinção de caixa. O caminho original é preservado e o cadastro fica no SQLite. Não há descoberta automática de projetos.
 
 A análise utiliza somente nomes/extensões de arquivos e marcadores de tecnologia, sem ler conteúdo. Ignora diretórios ocultos, dependências, builds e links simbólicos; limita a inspeção a 5000 entradas e seis níveis de subpastas. Relata quando a amostragem é parcial. Não executa scripts, compilações ou comandos do projeto. Abrir no VS Code usa as proteções normais do editor. Nenhuma informação é enviada pela função de análise. Os resultados indicam tecnologias prováveis, não uma auditoria de código.
+
+## Automation: rotinas e sessões
+
+Rotinas são sequências declarativas de até seis ações, salvas localmente no SQLite. Exemplo:
+
+```text
+criar rotina estudo=tarefas | abrir calculadora | temporizador 25 minutos
+criar rotina desenvolvimento=editar projeto Caju | tarefas | temporizador 50 minutos
+rotinas
+ver rotina estudo
+executar rotina estudo
+confirmar rotina
+remover rotina estudo
+foco 25 minutos
+sessão de desenvolvimento 50 minutos
+```
+
+Caju precisa estar previamente cadastrado. A rotina só aceita habilidades expressamente autorizadas: atalhos conhecidos, consulta/abertura de projetos cadastrados, lista de tarefas, informações do sistema e início dos relógios. Não aceita shell, comandos de IA, alteração de notas, exclusão de arquivos, rotinas aninhadas nem acesso arbitrário a URLs. A prévia exige confirmação específica em até 30 segundos; cancelar ou outro comando invalida a pendência. Os pré-requisitos de projetos e relógios são verificados antes de abrir aplicativos. A sequência para em falhas de abertura e apresenta relatório; efeitos já realizados não são revertidos.
+
+Sessões de estudo/desenvolvimento são atalhos para lista de tarefas e timer. Não há execução agendada, contínua ou depois que o aplicativo fecha. Os atalhos da interface preenchem comandos para revisão. Rotinas não são criptografadas e limpar memória remove apenas notas.
 
 ## Comandos
 

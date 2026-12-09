@@ -38,7 +38,7 @@ class Desktop:
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "WORKSPACE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "AUTOMATION  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
         corpo = tk.Frame(janela, bg=FUNDO)
@@ -57,7 +57,7 @@ class Desktop:
             ("Guardar nota", "guarde "),
             ("Consultar notas", "memórias"),
             ("Esquecer nota", "esqueça "),
-            ("Ajuda", "ajuda"),
+            ("Rotinas", "rotinas"),
         ]
         if agente.modelo is not None:
             atalhos.append(("Modelo local", "ia "))
@@ -104,7 +104,7 @@ class Desktop:
         utilidades = tk.Frame(principal, bg=FUNDO)
         utilidades.pack(fill="x", pady=(0, 8))
         for nome, comando in [("Tarefas", "tarefas"), ("Cronômetro", "iniciar cronômetro"),
-                              ("Timer", "temporizador "), ("Sistema", "sistema")]:
+                              ("Timer", "temporizador "), ("Foco", "foco 25 minutos")]:
             botao = self.botao(utilidades, nome, lambda texto=comando: self.rascunho(texto))
             botao.pack(side="left", padx=(0, 4))
             self.atalhos.append(botao)
@@ -189,7 +189,7 @@ class Desktop:
         if self.ocupado:
             return
         self.adicionar("ZERO TWO", "A conversa fica nesta janela e não é salva automaticamente.\n"
-                       "Notas, tarefas e caminhos de projetos são locais, sem criptografia própria. Não guarde senhas.\n"
+                       "Notas, tarefas, rotinas e caminhos de projetos são locais, sem criptografia própria. Não guarde senhas.\n"
                        "Use memórias para consultar chaves ou limpar memória para solicitar exclusão.\n"
                        "A IA recebe somente o texto enviado com o prefixo ia. "
                        "A leitura em voz alta é opcional.")
