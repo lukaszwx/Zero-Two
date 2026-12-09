@@ -1,4 +1,4 @@
-# Zero Two — 0.8.0
+# Zero Two — 0.9.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -77,6 +77,24 @@ Sessões de estudo/desenvolvimento são atalhos para lista de tarefas e timer. N
 
 O contexto não grava histórico de conversa nem envia dados ao modelo opcional. Expira 30 minutos após a última seleção explícita, ou ao fechar a aplicação. A recuperação usa correspondência lexical, não embeddings nem inferência generativa. Referências só são resolvidas em comandos específicos; rotinas continuam exigindo nomes explícitos.
 
+## Release candidata: Windows x64
+
+O workflow de CI executa os testes em quatro ambientes e depois empacota ZeroTwo.exe com PyInstaller, gera ZeroTwo-Setup.exe com Inno Setup, testa instalação/desinstalação silenciosa e disponibiliza os arquivos no artefato ZeroTwo-Windows-x64. O aplicativo portátil deve ser extraído por inteiro. O instalador usa a conta do usuário, sem exigir administração. Os binários não têm assinatura digital; o Windows pode exibir avisos. Verifique o SHA-256 antes da instalação.
+
+O pacote inclui o núcleo e Tkinter; voz e modelos locais opcionais não integram o pacote básico. Para testar voz, use a versão Python com requirements-voz.txt. Ollama depende de instalação e modelo local separados.
+
+Preferências: som do temporizador, animação e tamanho do texto, salvas em ~/.zero_two/configuracoes.json. O banco existente é preservado. A desinstalação não apaga os dados pessoais em ~/.zero_two. Para apagá-los integralmente, feche o aplicativo e remova essa pasta manualmente, após backup se desejar.
+
+### Construção manual no Windows
+
+```powershell
+python -m pip install -r requirements-build.txt
+python scripts/gerar_icone.py
+python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZeroTwo --icon zero_two/assets/zero_two.ico --add-data "zero_two/assets/zero_two.ico;zero_two/assets" launcher.py
+```
+
+Com Inno Setup instalado, compile installer/zero-two.iss. O artefato é gerado em dist/. A publicação de uma release definitiva depende da validação manual da interface e da instalação em uma máquina Windows real.
+
 ## Comandos
 
 | Exemplo | Ação |
@@ -126,5 +144,5 @@ Para novas habilidades, registre uma função e uma intenção explícita; não 
 
 ## Legado e limites
 
-O bot Discord original (bot.py, zerotwo.py e cogs/) continua preservado, com requirements-discord.txt separado. A Akame não foi alterada. A nova interface não pretende ser um chatbot generativo completo. Reconhecimento é por regras, não aprendizado de máquina. Não há instalador, controle global de mídia, integração Discord moderna ou automação autônoma. Integrações reais de áudio, desktop e modelos exigem validação no computador do usuário.
+O bot Discord original (bot.py, zerotwo.py e cogs/) continua preservado, com requirements-discord.txt separado. A Akame não foi alterada. A nova interface não pretende ser um chatbot generativo completo. Reconhecimento é por regras, não aprendizado de máquina. Não há controle global de mídia, integração Discord moderna ou automação autônoma. Integrações reais de áudio, desktop e modelos exigem validação no computador do usuário.
 

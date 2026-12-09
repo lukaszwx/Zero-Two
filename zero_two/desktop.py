@@ -2,7 +2,9 @@
 import queue
 import threading
 import tkinter as tk
-from tkinter import filedialog, simpledialog
+from tkinter import filedialog, simpledialog, messagebox
+from pathlib import Path
+from .configuracoes import Preferencias
 from . import __version__
 from .voz import falar, ouvir
 
@@ -16,10 +18,12 @@ VERDE = "#8dd9b4"
 
 
 class Desktop:
-    def __init__(self, janela, agente, caminho_voz=None):
+    def __init__(self, janela, agente, caminho_voz=None, configuracoes=None):
         self.janela = janela
         self.agente = agente
         self.caminho_voz = caminho_voz
+        self.configuracoes = configuracoes
+        self.preferencias = configuracoes.carregar() if configuracoes else Preferencias()
         self.eventos = queue.Queue()
         self.ocupado = False
         self.fechado = False
@@ -32,13 +36,20 @@ class Desktop:
         janela.geometry("1040x700")
         janela.minsize(560, 520)
         janela.configure(bg=FUNDO)
+        icone = Path(__file__).parent / "assets" / "zero_two.ico"
+        if icone.is_file():
+            try:
+                janela.iconbitmap(str(icone))
+            except tk.TclError:
+                pass
         janela.protocol("WM_DELETE_WINDOW", self.fechar)
 
         topo = tk.Frame(janela, bg=FUNDO, padx=20, pady=14)
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "INTELLIGENCE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "RELEASE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.botao(topo, "Configurações", self.configurar).pack(side="right", padx=10)
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
         corpo = tk.Frame(janela, bg=FUNDO)
@@ -118,7 +129,7 @@ class Desktop:
         rolagem = tk.Scrollbar(area)
         rolagem.pack(side="right", fill="y")
         self.conversa = tk.Text(area, bg=PAINEL, fg=TEXTO, relief="flat", padx=16, pady=14,
-                               wrap="word", font=("Segoe UI", 11), state="disabled",
+                               wrap="word", font=("Segoe UI", self.preferencias.tamanho_texto), state="disabled",
                                yscrollcommand=rolagem.set, highlightthickness=0)
         self.conversa.pack(fill="both", expand=True)
         rolagem.config(command=self.conversa.yview)
@@ -197,6 +208,39 @@ class Desktop:
                        "A leitura em voz alta é opcional.")
         self.rascunho("memórias")
 
+    def configurar(self):
+        if self.ocupado:
+            return
+        dialogo = tk.Toplevel(self.janela)
+        dialogo.title("Preferências")
+        dialogo.configure(bg=FUNDO, padx=20, pady=20)
+        dialogo.transient(self.janela)
+        dialogo.grab_set()
+        som = tk.BooleanVar(master=dialogo, value=self.preferencias.som_temporizador)
+        animacao = tk.BooleanVar(master=dialogo, value=self.preferencias.animacao)
+        fonte = tk.StringVar(master=dialogo, value=str(self.preferencias.tamanho_texto))
+        self.rotulo(dialogo, "Configurações locais", cor=ROSA, tamanho=16, negrito=True).pack(anchor="w")
+        for texto, variavel in [("Som do temporizador", som), ("Animação de atividade", animacao)]:
+            tk.Checkbutton(dialogo, text=texto, variable=variavel, bg=FUNDO,
+                           fg=TEXTO, selectcolor=PAINEL, activebackground=FUNDO,
+                           activeforeground=TEXTO).pack(anchor="w", pady=5)
+        self.rotulo(dialogo, "Tamanho do texto").pack(anchor="w")
+        tk.Spinbox(dialogo, from_=10, to=16, textvariable=fonte, width=5).pack(anchor="w")
+
+        def salvar():
+            try:
+                preferencias = Preferencias(som.get(), animacao.get(), int(fonte.get()))
+                if self.configuracoes:
+                    self.configuracoes.salvar(preferencias)
+                self.preferencias = preferencias
+                self.conversa.configure(font=("Segoe UI", preferencias.tamanho_texto))
+                dialogo.destroy()
+            except (ValueError, OSError):
+                messagebox.showerror("Preferências", "Valores inválidos ou falha ao salvar.", parent=dialogo)
+
+        self.botao(dialogo, "Salvar", salvar, destaque=True).pack(fill="x", pady=(15, 4))
+        self.botao(dialogo, "Cancelar", dialogo.destroy).pack(fill="x")
+
     def cadastrar_projeto(self):
         if self.ocupado:
             return
@@ -273,11 +317,12 @@ class Desktop:
         aviso = self.agente.tempo.aviso()
         if aviso:
             self.adicionar("ZERO TWO", aviso)
-            self.janela.bell()
+            if self.preferencias.som_temporizador:
+                self.janela.bell()
         self.relogio_util.set(self.agente.tempo.cronometro_status() + "  |  " +
                               self.agente.tempo.temporizador_status())
         # Anima apenas um arco durante processamento; nenhum loop gráfico pesado.
-        if self.ocupado:
+        if self.ocupado and self.preferencias.animacao:
             self.fase = (self.fase + 13) % 360
             self.orbe.itemconfigure(self.arco, start=self.fase)
         self.janela.after(60 if self.ocupado else 150, self.atualizar)
@@ -291,7 +336,7 @@ class Desktop:
         self.janela.destroy()
 
 
-def abrir_desktop(agente, caminho_voz=None):
+def abrir_desktop(agente, caminho_voz=None, configuracoes=None):
     janela = tk.Tk()
-    Desktop(janela, agente, caminho_voz)
+    Desktop(janela, agente, caminho_voz, configuracoes)
     janela.mainloop()

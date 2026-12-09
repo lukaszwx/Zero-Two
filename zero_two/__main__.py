@@ -7,19 +7,36 @@ from .memoria import Memoria
 from .modelos import OllamaLocal
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Zero Two")
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--modelo", help="Modelo Ollama já instalado, opcional")
     parser.add_argument("--memoria", help="Caminho alternativo do banco SQLite")
     parser.add_argument("--voz-modelo", help="Pasta de modelo Vosk local para o desktop")
-    args = parser.parse_args()
+    parser.add_argument("--config", help="Caminho alternativo das preferências")
+    parser.add_argument("--autoteste", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--version", action="version", version=__version__)
+    args = parser.parse_args(argv)
+    if args.autoteste:
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as pasta:
+            teste = ZeroTwo(memoria=Memoria(Path(pasta) / "teste.db"))
+            if teste.responder("calc 2+2") != "4":
+                return 1
+            teste.responder("guarde teste=ok")
+            if teste.responder("lembrar teste") != "ok":
+                return 1
+            if "0.9.0" not in teste.responder("info"):
+                return 1
+        return 0
     agente = ZeroTwo(memoria=Memoria(args.memoria),
                      modelo=OllamaLocal(args.modelo) if args.modelo else None)
     if args.desktop:
         try:
             from .desktop import abrir_desktop
-            abrir_desktop(agente, args.voz_modelo)
+            from .configuracoes import Configuracoes
+            abrir_desktop(agente, args.voz_modelo, Configuracoes(args.config))
         except (ImportError, RuntimeError) as erro:
             parser.exit(1, f"Interface indisponível: {erro}\n")
         return
@@ -52,4 +69,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
