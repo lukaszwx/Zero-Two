@@ -1,4 +1,4 @@
-# Zero Two — 0.9.0
+# Zero Two — 1.0.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -14,7 +14,7 @@ A interface desktop usa Tkinter, que pode precisar de instalação separada em a
 
 ## Identity: interface desktop
 
-Central de comando com identidade rosa e grafite, indicador de atividade animado, atalhos de habilidades, painel de privacidade, menu recolhível e limpeza apenas visual da conversa. Atalhos preenchem o campo de comando sem executar automaticamente. Durante processamento, os controles de envio ficam bloqueados; voz e IA continuam opcionais. Ctrl+L limpa a tela sem apagar notas.
+Central de comando com identidade rosa e grafite, indicador de atividade animado, atalhos de habilidades, painel de privacidade, menu recolhível e limpeza apenas visual da conversa. Atalhos preenchem o campo de comando sem executar automaticamente. Durante processamento, os controles de envio ficam bloqueados; voz e IA continuam opcionais. Ctrl+L limpa a tela e cancela confirmações pendentes sem apagar dados salvos.
 
 ## Cognition: reconhecimento local de linguagem
 
@@ -77,7 +77,7 @@ Sessões de estudo/desenvolvimento são atalhos para lista de tarefas e timer. N
 
 O contexto não grava histórico de conversa nem envia dados ao modelo opcional. Expira 30 minutos após a última seleção explícita, ou ao fechar a aplicação. A recuperação usa correspondência lexical, não embeddings nem inferência generativa. Referências só são resolvidas em comandos específicos; rotinas continuam exigindo nomes explícitos.
 
-## Release candidata: Windows x64
+## Distribuição: Windows x64
 
 O workflow de CI executa os testes em quatro ambientes e depois empacota ZeroTwo.exe com PyInstaller, gera ZeroTwo-Setup.exe com Inno Setup, testa instalação/desinstalação silenciosa e disponibiliza os arquivos no artefato ZeroTwo-Windows-x64. O aplicativo portátil deve ser extraído por inteiro. O instalador usa a conta do usuário, sem exigir administração. Os binários não têm assinatura digital; o Windows pode exibir avisos. Verifique o SHA-256 antes da instalação.
 
@@ -93,7 +93,7 @@ python scripts/gerar_icone.py
 python -m PyInstaller --noconfirm --clean --windowed --onedir --name ZeroTwo --icon zero_two/assets/zero_two.ico --add-data "zero_two/assets/zero_two.ico;zero_two/assets" launcher.py
 ```
 
-Com Inno Setup instalado, compile installer/zero-two.iss. O artefato é gerado em dist/. A publicação de uma release definitiva depende da validação manual da interface e da instalação em uma máquina Windows real.
+Com Inno Setup instalado, compile installer/zero-two.iss. O artefato é gerado em dist/. A versão 1.0 é o primeiro MVP. Antes de publicar uma release definitiva, confirme a CI do commit atual e teste manualmente a interface e a instalação em uma máquina Windows real.
 
 ## Comandos
 

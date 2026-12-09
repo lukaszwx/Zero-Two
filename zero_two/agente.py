@@ -43,12 +43,15 @@ class ZeroTwo:
         self.registro.registrar("listar", self.memoria.listar)
         self.registro.registrar("esquecer", self.memoria.esquecer)
 
+    def cancelar_pendencias(self):
+        self._rotina_pendente = None
+        self._referencia_pendente = None
+        self._atalho_pendente = None
+        self._confirmacao_ate = 0
+
     def responder(self, texto):
         if not isinstance(texto, str) or len(texto) > 1000:
-            self._rotina_pendente = None
-            self._referencia_pendente = None
-            self._atalho_pendente = None
-            self._confirmacao_ate = 0
+            self.cancelar_pendencias()
             return "Informe um comando de até 1000 caracteres."
         intencao, argumentos = reconhecer(texto)
         if intencao == "desconhecida" and texto.strip().casefold() == "confirmar referência":
@@ -61,11 +64,11 @@ class ZeroTwo:
                 self._rotina_pendente = None
                 self._atalho_pendente = None
                 self._confirmacao_ate = 0
-                if pendente is None or monotonic() >= self._referencia_ate:
+                if pendente is None or not self.contexto.projeto or monotonic() >= self._referencia_ate:
                     return "Nenhuma referência aguardando confirmação."
                 habilidade, nome, caminho = pendente
                 localizado = self.workspace._localizar(nome)
-                if not localizado or localizado[1] != caminho:
+                if not localizado or localizado[1] != caminho or self.contexto.caminho != caminho:
                     return "Projeto alterado ou indisponível. Selecione novamente."
                 return self.registro.obter(habilidade).executar(nome=nome)
             self._referencia_pendente = None
@@ -130,14 +133,14 @@ class ZeroTwo:
                 localizado = self.workspace._localizar(argumentos["nome"])
                 if localizado is None:
                     return "Projeto não cadastrado."
-                self.contexto.selecionar(localizado[0])
+                self.contexto.selecionar(localizado[0], localizado[1])
                 return "Projeto atual: " + localizado[0]
             if intencao == "contexto_buscar":
                 return buscar_local(argumentos["consulta"], self.memoria, self.tarefas, self.workspace)
             if intencao == "contexto_sugerir":
                 if self.contexto.projeto:
                     localizado = self.workspace._localizar(self.contexto.projeto)
-                    if localizado:
+                    if localizado and localizado[1] == self.contexto.caminho:
                         return ("Sugestões para " + localizado[0] +
                                 ": analisar projeto atual; editar projeto atual; tarefas; foco 25 minutos. "
                                 "Nenhuma ação executada.")
@@ -148,9 +151,9 @@ class ZeroTwo:
                 if not nome:
                     return "Nenhum projeto selecionado. Use selecionar projeto NOME."
                 localizado = self.workspace._localizar(nome)
-                if localizado is None:
+                if localizado is None or localizado[1] != self.contexto.caminho:
                     self.contexto.remover(nome)
-                    return "Projeto não cadastrado. Selecione outro."
+                    return "Projeto alterado ou não cadastrado. Selecione novamente."
                 habilidade = "projetos_" + intencao.removeprefix("contexto_")
                 if intencao == "contexto_analisar":
                     return self.registro.obter(habilidade).executar(nome=nome)

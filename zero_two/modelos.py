@@ -28,7 +28,10 @@ class OllamaLocal:
             corpo = resposta.read(256001)
             if len(corpo) > 256000:
                 raise ValueError("Resposta grande demais.")
-            valor = json.loads(corpo).get("response")
+            dados = json.loads(corpo)
+            if not isinstance(dados, dict):
+                raise ValueError("Resposta inválida.")
+            valor = dados.get("response")
             if not isinstance(valor, str) or not valor.strip():
                 raise ValueError("Resposta inválida.")
             return valor[:8000]

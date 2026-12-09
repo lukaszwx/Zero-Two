@@ -18,6 +18,7 @@ def normalizar(texto):
 class Contexto:
     relogio: object = monotonic
     projeto: str = ""
+    caminho: object = None
     recentes: list = field(default_factory=list)
     validade: float = 0
 
@@ -25,13 +26,14 @@ class Contexto:
         if self.validade and self.relogio() >= self.validade:
             self.limpar()
 
-    def selecionar(self, nome):
+    def selecionar(self, nome, caminho=None):
         self.verificar()
         chave = normalizar(nome)
         self.recentes = [item for item in self.recentes if normalizar(item) != chave]
         self.recentes.insert(0, nome)
         del self.recentes[MAX_REFERENCIAS:]
         self.projeto = nome
+        self.caminho = caminho
         self.validade = self.relogio() + DURACAO
 
     def remover(self, nome):
@@ -40,9 +42,11 @@ class Contexto:
         self.recentes = [item for item in self.recentes if normalizar(item) != chave]
         if normalizar(self.projeto) == chave:
             self.projeto = ""
+            self.caminho = None
 
     def limpar(self):
         self.projeto = ""
+        self.caminho = None
         self.recentes.clear()
         self.validade = 0
 

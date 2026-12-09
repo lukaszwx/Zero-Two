@@ -27,7 +27,16 @@ def main(argv=None):
             teste.responder("guarde teste=ok")
             if teste.responder("lembrar teste") != "ok":
                 return 1
-            if "0.9.0" not in teste.responder("info"):
+            if __version__ not in teste.responder("info"):
+                return 1
+            if "adicionada" not in teste.responder("adicionar tarefa Validar"):
+                return 1
+            teste.responder("criar rotina foco=tarefas | temporizador 1 minuto")
+            if "confirmar rotina" not in teste.responder("executar rotina foco"):
+                return 1
+            if "Temporizador iniciado" not in teste.responder("confirmar rotina"):
+                return 1
+            if "Validar" not in ZeroTwo(memoria=teste.memoria).responder("tarefas"):
                 return 1
         return 0
     agente = ZeroTwo(memoria=Memoria(args.memoria),

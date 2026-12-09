@@ -38,3 +38,43 @@ class TestRelease(unittest.TestCase):
 
     def test_autoteste(self):
         self.assertEqual(main(["--autoteste"]), 0)
+
+
+class TestEstabilidade(unittest.TestCase):
+    @patch("zero_two.modelos.http.client.HTTPConnection")
+    def test_modelo_resposta_malformada(self, conexao):
+        from zero_two.modelos import OllamaLocal
+        from zero_two.agente import ZeroTwo
+        resposta = conexao.return_value.getresponse.return_value
+        resposta.status = 200
+        for dados in [b'[]', b'null', b'{}', b'{"response":123}', b'erro']:
+            resposta.read.return_value = dados
+            self.assertIn("indisponível", ZeroTwo(modelo=OllamaLocal("teste")).responder("ia oi"))
+        self.assertEqual(conexao.return_value.close.call_count, 5)
+
+    @patch("zero_two.ferramentas.webbrowser.open")
+    def test_cancelar_pendencias(self, navegador):
+        from zero_two.agente import ZeroTwo
+        agente = ZeroTwo()
+        agente.responder("abra githb")
+        agente.cancelar_pendencias()
+        agente.responder("confirmar atalho")
+        navegador.assert_not_called()
+
+    @patch("zero_two.workspace.abrir_editor")
+    def test_referencia_nao_muda_de_destino(self, editor):
+        from zero_two.agente import ZeroTwo
+        from zero_two.memoria import Memoria
+        with tempfile.TemporaryDirectory() as pasta:
+            base = Path(pasta)
+            a, b = base / "a", base / "b"
+            a.mkdir()
+            b.mkdir()
+            agente = ZeroTwo(memoria=Memoria(base / "dados.db"))
+            agente.workspace.cadastrar("teste", str(a))
+            agente.responder("selecionar projeto teste")
+            agente.workspace.remover("teste")
+            agente.workspace.cadastrar("teste", str(b))
+            self.assertIn("alterado", agente.responder("editar projeto atual"))
+            agente.responder("confirmar referência")
+            editor.assert_not_called()

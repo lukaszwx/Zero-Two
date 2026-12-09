@@ -1,5 +1,5 @@
 #define MyAppName "Zero Two"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "1.0.0"
 [Setup]
 AppId=ZeroTwo.LocalAssistant
 AppName={#MyAppName}

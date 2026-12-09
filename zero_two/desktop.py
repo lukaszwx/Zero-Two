@@ -48,7 +48,7 @@ class Desktop:
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "RELEASE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "VERSÃO  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
         self.botao(topo, "Configurações", self.configurar).pack(side="right", padx=10)
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
@@ -194,8 +194,9 @@ class Desktop:
             return
         self.conversa.config(state="normal")
         self.conversa.delete("1.0", "end")
+        self.agente.cancelar_pendencias()
         self.conversa.config(state="disabled")
-        self.adicionar("ZERO TWO", "Tela limpa. As notas salvas não foram alteradas.")
+        self.adicionar("ZERO TWO", "Tela limpa. Confirmações pendentes canceladas. Dados salvos preservados.")
 
     def mostrar_privacidade(self):
         if self.ocupado:
@@ -333,6 +334,7 @@ class Desktop:
             self.estado.set("Aguarde a operação terminar para fechar.")
             return
         self.fechado = True
+        self.agente.cancelar_pendencias()
         self.janela.destroy()
 
 
