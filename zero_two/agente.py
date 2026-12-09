@@ -9,6 +9,7 @@ from .ferramentas import FERRAMENTAS
 from .habilidades import Registro
 from .memoria import Memoria
 from .utilidades import Tarefas, Tempo, registrar_utilidades
+from .workspace import Workspace, registrar_workspace
 
 
 class ZeroTwo:
@@ -19,6 +20,8 @@ class ZeroTwo:
         self.tarefas = Tarefas(self.memoria.caminho)
         self.tempo = Tempo()
         registrar_utilidades(self.registro, self.tarefas, self.tempo)
+        self.workspace = Workspace(self.memoria.caminho)
+        registrar_workspace(self.registro, self.workspace)
         self._confirmacao_ate = 0
         self._atalho_pendente = None
         self._atalho_ate = 0
@@ -70,6 +73,7 @@ class ZeroTwo:
                         "\nTarefas: adicionar tarefa TEXTO | tarefas | concluir tarefa ID | tarefas concluídas | reabrir tarefa ID"
                         "\nTempo: iniciar/pausar/zerar cronômetro | cronômetro | temporizador 5 minutos | cancelar temporizador"
                         "\nComputador: sistema"
+                        "\nProjetos: cadastrar projeto NOME=CAMINHO | projetos | analisar projeto NOME | abrir projeto NOME | editar projeto NOME | remover projeto NOME"
                         "\nIA opcional: ia sua pergunta")
             if intencao == "abrir":
                 alvo = argumentos["alvo"]

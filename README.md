@@ -1,4 +1,4 @@
-# Zero Two — 0.5.0
+# Zero Two — 0.6.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -31,6 +31,20 @@ Se um nome de atalho permitido estiver escrito incorretamente, o sistema pode su
 
 A central desktop apresenta atalhos e estado dos relógios. Não há lembretes em segundo plano após encerrar o programa.
 
+## Workspace: projetos locais
+
+Comandos (informe um caminho absoluto da sua máquina):
+- cadastrar projeto Caju=C:\Projetos\Caju
+- projetos
+- analisar projeto Caju
+- abrir projeto Caju
+- editar projeto Caju (VS Code, se instalado)
+- remover projeto Caju (remove somente o cadastro)
+
+No desktop, Cadastrar projeto abre um seletor de pasta e prepara o comando para revisão. Os nomes são comparados sem acentos e sem distinção de caixa. O caminho original é preservado e o cadastro fica no SQLite. Não há descoberta automática de projetos.
+
+A análise utiliza somente nomes/extensões de arquivos e marcadores de tecnologia, sem ler conteúdo. Ignora diretórios ocultos, dependências, builds e links simbólicos; limita a inspeção a 5000 entradas e seis níveis de subpastas. Relata quando a amostragem é parcial. Não executa scripts, compilações ou comandos do projeto. Abrir no VS Code usa as proteções normais do editor. Nenhuma informação é enviada pela função de análise. Os resultados indicam tecnologias prováveis, não uma auditoria de código.
+
 ## Comandos
 
 | Exemplo | Ação |
@@ -46,7 +60,7 @@ A central desktop apresenta atalhos e estado dos relógios. Não há lembretes e
 | esqueça projeto | Exclui uma nota |
 | limpar memória | Pede confirmação por 30 segundos |
 
-A memória usa SQLite em ~/.zero_two/memoria.sqlite3; --memoria permite outro caminho. Não salva conversas automaticamente. As notas e tarefas não são criptografadas pelo app; não use para senhas. Exclusões são lógicas, não apagamento forense.
+A memória usa SQLite em ~/.zero_two/memoria.sqlite3; --memoria permite outro caminho. Não salva conversas automaticamente. As notas, tarefas e caminhos de projetos não são criptografados pelo app; não use para senhas. Exclusões são lógicas, não apagamento forense.
 
 ## IA opcional
 

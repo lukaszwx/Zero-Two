@@ -2,6 +2,7 @@
 import queue
 import threading
 import tkinter as tk
+from tkinter import filedialog, simpledialog
 from . import __version__
 from .voz import falar, ouvir
 
@@ -37,7 +38,7 @@ class Desktop:
         topo.pack(fill="x")
         self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
         self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
-        self.rotulo(topo, "UTILITY  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        self.rotulo(topo, "WORKSPACE  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
         tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
         corpo = tk.Frame(janela, bg=FUNDO)
@@ -65,6 +66,12 @@ class Desktop:
             botao = self.botao(self.menu, nome, lambda texto=comando: self.rascunho(texto))
             botao.pack(fill="x", pady=2)
             self.atalhos.append(botao)
+
+        projetos = self.botao(self.menu, "Projetos locais", lambda: self.rascunho("projetos"))
+        projetos.pack(fill="x", pady=(8, 2))
+        cadastrar = self.botao(self.menu, "Cadastrar projeto", self.cadastrar_projeto)
+        cadastrar.pack(fill="x", pady=2)
+        self.atalhos.extend([projetos, cadastrar])
 
         self.rotulo(self.menu, "PRIVACIDADE", cor=MUTED, fundo=PAINEL,
                     tamanho=10, negrito=True).pack(anchor="w", pady=(18, 8))
@@ -182,11 +189,21 @@ class Desktop:
         if self.ocupado:
             return
         self.adicionar("ZERO TWO", "A conversa fica nesta janela e não é salva automaticamente.\n"
-                       "As notas são locais, sem criptografia própria. Não guarde senhas.\n"
+                       "Notas, tarefas e caminhos de projetos são locais, sem criptografia própria. Não guarde senhas.\n"
                        "Use memórias para consultar chaves ou limpar memória para solicitar exclusão.\n"
                        "A IA recebe somente o texto enviado com o prefixo ia. "
                        "A leitura em voz alta é opcional.")
         self.rascunho("memórias")
+
+    def cadastrar_projeto(self):
+        if self.ocupado:
+            return
+        pasta = filedialog.askdirectory(parent=self.janela, mustexist=True, title="Pasta do projeto")
+        if not pasta:
+            return
+        nome = simpledialog.askstring("Projeto", "Nome do projeto:", parent=self.janela)
+        if nome and "=" not in nome:
+            self.rascunho(f"cadastrar projeto {nome}={pasta}")
 
     def rascunho(self, texto):
         if self.ocupado:
