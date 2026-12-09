@@ -1,4 +1,4 @@
-# Zero Two — 0.2.0
+# Zero Two — 0.3.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -11,6 +11,10 @@ python -m unittest discover -s tests -v
 ```
 
 A interface desktop usa Tkinter, que pode precisar de instalação separada em algumas distribuições Linux.
+
+## Identity: interface desktop
+
+Central de comando com identidade rosa e grafite, indicador de atividade animado, atalhos de habilidades, painel de privacidade, menu recolhível e limpeza apenas visual da conversa. Atalhos preenchem o campo de comando sem executar automaticamente. Durante processamento, os controles de envio ficam bloqueados; voz e IA continuam opcionais. Ctrl+L limpa a tela sem apagar notas.
 
 ## Comandos
 

@@ -1,107 +1,261 @@
-"""Interface desktop Tkinter. Trabalho lento não bloqueia o loop visual."""
+"""Interface desktop nativa: painel de comando, habilidades e privacidade."""
 import queue
 import threading
 import tkinter as tk
 from . import __version__
 from .voz import falar, ouvir
 
-FUNDO = "#101016"
-PAINEL = "#191923"
+FUNDO = "#101015"
+PAINEL = "#191922"
+SUPERFICIE = "#22222d"
 TEXTO = "#f5edf2"
+MUTED = "#b5afbf"
 ROSA = "#f2789a"
+VERDE = "#8dd9b4"
 
 
-def abrir_desktop(agente, caminho_voz=None):
-    janela = tk.Tk()
-    janela.title(f"Zero Two {__version__}")
-    janela.geometry("760x600")
-    janela.minsize(400, 440)
-    janela.configure(bg=FUNDO)
-    margem = tk.Frame(janela, bg=FUNDO, padx=24, pady=20)
-    margem.pack(fill="both", expand=True)
-    tk.Label(margem, text="02  /  ZERO TWO", bg=FUNDO, fg=ROSA,
-             font=("Segoe UI", 21, "bold")).pack(anchor="w")
-    estado = tk.StringVar(value="Núcleo local disponível")
-    tk.Label(margem, textvariable=estado, bg=FUNDO, fg="#b9b4c0").pack(anchor="w", pady=(0, 16))
-    conversa = tk.Text(margem, bg=PAINEL, fg=TEXTO, relief="flat", padx=14, pady=14,
-                       wrap="word", font=("Segoe UI", 11), state="disabled")
-    conversa.pack(fill="both", expand=True)
+class Desktop:
+    def __init__(self, janela, agente, caminho_voz=None):
+        self.janela = janela
+        self.agente = agente
+        self.caminho_voz = caminho_voz
+        self.eventos = queue.Queue()
+        self.ocupado = False
+        self.fechado = False
+        self.fase = 0
+        self.pendencia = None
+        self.estado = tk.StringVar(master=janela, value="Pronta")
+        self.voz = tk.BooleanVar(master=janela, value=False)
+        self.menu_visivel = True
+        janela.title(f"Zero Two / {__version__}")
+        janela.geometry("1040x700")
+        janela.minsize(560, 520)
+        janela.configure(bg=FUNDO)
+        janela.protocol("WM_DELETE_WINDOW", self.fechar)
 
-    def adicionar(autor, texto):
-        conversa.config(state="normal")
-        conversa.insert("end", f"{autor}\n{texto}\n\n")
-        conversa.config(state="disabled")
-        conversa.see("end")
+        topo = tk.Frame(janela, bg=FUNDO, padx=20, pady=14)
+        topo.pack(fill="x")
+        self.botao(topo, "Menu", self.alternar_menu).pack(side="left", padx=(0, 12))
+        self.rotulo(topo, "02 / ZERO TWO", cor=ROSA, tamanho=19, negrito=True).pack(side="left")
+        self.rotulo(topo, "IDENTITY  " + __version__, cor=MUTED, tamanho=10).pack(side="right")
+        tk.Frame(janela, height=1, bg=SUPERFICIE).pack(fill="x")
 
-    adicionar("ZERO TWO", "Olá. Digite ajuda para explorar minhas habilidades.")
-    entrada = tk.Entry(margem, bg=PAINEL, fg=TEXTO, insertbackground=TEXTO,
-                       relief="flat", font=("Segoe UI", 12))
-    entrada.pack(fill="x", ipady=10, pady=(12, 8))
-    barra = tk.Frame(margem, bg=FUNDO)
-    barra.pack(fill="x")
-    voz = tk.BooleanVar(value=False)
-    tk.Checkbutton(barra, text="Ler respostas em voz alta", variable=voz, bg=FUNDO,
-                   fg=TEXTO, selectcolor=PAINEL, activebackground=FUNDO,
-                   activeforeground=TEXTO).pack(side="left")
-    eventos = queue.Queue()
-    ocupado = False
+        corpo = tk.Frame(janela, bg=FUNDO)
+        corpo.pack(fill="both", expand=True)
+        corpo.columnconfigure(1, weight=1)
+        corpo.rowconfigure(0, weight=1)
+        self.menu = tk.Frame(corpo, bg=PAINEL, padx=14, pady=16)
+        self.menu.grid(row=0, column=0, sticky="ns")
+        self.rotulo(self.menu, "HABILIDADES", cor=MUTED, fundo=PAINEL,
+                    tamanho=10, negrito=True).pack(anchor="w", pady=(0, 10))
+        atalhos = [
+            ("Matemática", "calc "),
+            ("Pesquisa", "pesquise "),
+            ("Aplicativos", "abra "),
+            ("Data e hora", "hora"),
+            ("Guardar nota", "guarde "),
+            ("Consultar notas", "memórias"),
+            ("Esquecer nota", "esqueça "),
+            ("Ajuda", "ajuda"),
+        ]
+        if agente.modelo is not None:
+            atalhos.append(("Modelo local", "ia "))
+        self.atalhos = []
+        for nome, comando in atalhos:
+            botao = self.botao(self.menu, nome, lambda texto=comando: self.rascunho(texto))
+            botao.pack(fill="x", pady=2)
+            self.atalhos.append(botao)
 
-    def executar(texto=None, microfone=False):
-        nonlocal ocupado
-        if ocupado:
+        self.rotulo(self.menu, "PRIVACIDADE", cor=MUTED, fundo=PAINEL,
+                    tamanho=10, negrito=True).pack(anchor="w", pady=(18, 8))
+        self.privacidade = self.botao(self.menu, "Dados e memória", self.mostrar_privacidade)
+        self.privacidade.pack(fill="x")
+        self.rotulo(self.menu, "Sem histórico automático", cor=VERDE, fundo=PAINEL,
+                    tamanho=9).pack(anchor="w", pady=(12, 0))
+        self.rotulo(self.menu, "IA " + ("configurada" if agente.modelo else "desativada"),
+                    cor=MUTED, fundo=PAINEL, tamanho=9).pack(anchor="w")
+
+        principal = tk.Frame(corpo, bg=FUNDO, padx=20, pady=16)
+        principal.grid(row=0, column=1, sticky="nsew")
+        cabecalho = tk.Frame(principal, bg=FUNDO)
+        cabecalho.pack(fill="x", pady=(0, 12))
+        self.orbe = tk.Canvas(cabecalho, width=76, height=76, bg=FUNDO,
+                              highlightthickness=0)
+        self.orbe.pack(side="left", padx=(0, 12))
+        self.anel = self.orbe.create_oval(8, 8, 68, 68, outline="#573447", width=2)
+        self.arco = self.orbe.create_arc(8, 8, 68, 68, start=30, extent=112,
+                                         style="arc", outline=ROSA, width=3)
+        self.orbe.create_oval(23, 23, 53, 53, fill=ROSA, outline="")
+        self.orbe.create_text(38, 38, text="02", font=("Segoe UI", 10, "bold"), fill=FUNDO)
+        descricao = tk.Frame(cabecalho, bg=FUNDO)
+        descricao.pack(side="left", fill="x", expand=True)
+        self.rotulo(descricao, "Central de comando", tamanho=20, negrito=True).pack(anchor="w")
+        tk.Label(descricao, textvariable=self.estado, bg=FUNDO, fg=VERDE,
+                 font=("Segoe UI", 11)).pack(anchor="w")
+        self.botao(cabecalho, "Limpar tela", self.limpar_tela).pack(side="right")
+
+        area = tk.Frame(principal, bg=PAINEL)
+        area.pack(fill="both", expand=True)
+        rolagem = tk.Scrollbar(area)
+        rolagem.pack(side="right", fill="y")
+        self.conversa = tk.Text(area, bg=PAINEL, fg=TEXTO, relief="flat", padx=16, pady=14,
+                               wrap="word", font=("Segoe UI", 11), state="disabled",
+                               yscrollcommand=rolagem.set, highlightthickness=0)
+        self.conversa.pack(fill="both", expand=True)
+        rolagem.config(command=self.conversa.yview)
+        self.conversa.tag_configure("zero", foreground=ROSA, font=("Segoe UI", 10, "bold"))
+        self.conversa.tag_configure("usuario", foreground=VERDE, font=("Segoe UI", 10, "bold"))
+        self.adicionar("ZERO TWO", "Central disponível. Escolha uma habilidade ou digite um comando.")
+
+        tk.Label(principal, text="COMANDO", bg=FUNDO, fg=MUTED,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(12, 4))
+        linha = tk.Frame(principal, bg=SUPERFICIE, padx=8, pady=5)
+        linha.pack(fill="x")
+        self.entrada = tk.Entry(linha, bg=SUPERFICIE, fg=TEXTO, insertbackground=TEXTO,
+                               relief="flat", font=("Segoe UI", 12))
+        self.entrada.pack(side="left", fill="x", expand=True, ipady=7)
+        self.enviar = self.botao(linha, "Enviar", self.executar, destaque=True)
+        self.enviar.pack(side="right")
+        rodape = tk.Frame(principal, bg=FUNDO)
+        rodape.pack(fill="x", pady=(8, 0))
+        self.controle_voz = tk.Checkbutton(rodape, text="Ler respostas", variable=self.voz,
+                                         bg=FUNDO, fg=TEXTO, selectcolor=PAINEL,
+                                         activebackground=FUNDO, activeforeground=TEXTO)
+        self.controle_voz.pack(side="left")
+        self.microfone = None
+        if caminho_voz:
+            self.microfone = self.botao(rodape, "Microfone", lambda: self.executar(microfone=True))
+            self.microfone.pack(side="right")
+        self.rotulo(rodape, "Enter para enviar", cor=MUTED, tamanho=9).pack(side="right", padx=8)
+        self.entrada.bind("<Return>", lambda evento: self.executar())
+        janela.bind("<Control-l>", lambda evento: self.limpar_tela())
+        self.entrada.focus_set()
+        janela.after(60, self.atualizar)
+
+    def rotulo(self, pai, texto, cor=TEXTO, fundo=FUNDO, tamanho=11, negrito=False):
+        return tk.Label(pai, text=texto, fg=cor, bg=fundo,
+                        font=("Segoe UI", tamanho, "bold" if negrito else "normal"))
+
+    def botao(self, pai, texto, acao, destaque=False):
+        return tk.Button(pai, text=texto, command=acao, relief="flat", bd=0,
+                         bg=ROSA if destaque else SUPERFICIE,
+                         fg=FUNDO if destaque else TEXTO,
+                         activebackground="#f8a1b8" if destaque else "#373745",
+                         activeforeground=FUNDO if destaque else TEXTO,
+                         disabledforeground=MUTED, padx=12, pady=7,
+                         font=("Segoe UI", 10), cursor="hand2", anchor="w")
+
+    def alternar_menu(self):
+        self.menu_visivel = not self.menu_visivel
+        if self.menu_visivel:
+            self.menu.grid()
+        else:
+            self.menu.grid_remove()
+
+    def adicionar(self, autor, texto):
+        self.conversa.config(state="normal")
+        self.conversa.insert("end", autor + "\n", "zero" if autor == "ZERO TWO" else "usuario")
+        self.conversa.insert("end", texto + "\n\n")
+        self.conversa.config(state="disabled")
+        self.conversa.see("end")
+
+    def limpar_tela(self):
+        if self.ocupado:
+            return
+        self.conversa.config(state="normal")
+        self.conversa.delete("1.0", "end")
+        self.conversa.config(state="disabled")
+        self.adicionar("ZERO TWO", "Tela limpa. As notas salvas não foram alteradas.")
+
+    def mostrar_privacidade(self):
+        if self.ocupado:
+            return
+        self.adicionar("ZERO TWO", "A conversa fica nesta janela e não é salva automaticamente.\n"
+                       "As notas são locais, sem criptografia própria. Não guarde senhas.\n"
+                       "Use memórias para consultar chaves ou limpar memória para solicitar exclusão.\n"
+                       "A IA recebe somente o texto enviado com o prefixo ia. "
+                       "A leitura em voz alta é opcional.")
+        self.rascunho("memórias")
+
+    def rascunho(self, texto):
+        if self.ocupado:
+            return
+        self.entrada.delete(0, "end")
+        self.entrada.insert(0, texto)
+        self.entrada.focus_set()
+
+    def definir_ocupado(self, valor):
+        self.ocupado = valor
+        estado = "disabled" if valor else "normal"
+        for controle in [self.enviar, self.entrada, self.controle_voz, self.privacidade, *self.atalhos]:
+            controle.config(state=estado)
+        if self.microfone:
+            self.microfone.config(state=estado)
+
+    def executar(self, microfone=False):
+        if self.ocupado or self.fechado:
+            return
+        texto = self.entrada.get().strip()
+        if not microfone and not texto:
             return
         if not microfone:
-            texto = entrada.get().strip() if texto is None else texto
-            if not texto:
-                return
-            entrada.delete(0, "end")
-            adicionar("VOCÊ", texto)
-        ocupado = True
-        ler = voz.get()
-        estado.set("Ouvindo por 5 segundos..." if microfone else "Processando...")
+            self.entrada.delete(0, "end")
+            self.adicionar("VOCÊ", texto)
+        self.definir_ocupado(True)
+        ler = self.voz.get()
+        self.estado.set("Ouvindo..." if microfone else "Processando...")
 
         def trabalho():
             try:
                 if microfone:
-                    transcricao = ouvir(caminho_voz)
-                    eventos.put(("transcricao", transcricao))
-                    return
-                resposta = agente.responder(texto)
-                eventos.put(("resposta", resposta))
-                if ler:
-                    falar(resposta)
+                    self.eventos.put(("transcricao", ouvir(self.caminho_voz)))
+                else:
+                    resposta = self.agente.responder(texto)
+                    self.eventos.put(("resposta", resposta))
+                    if ler:
+                        falar(resposta)
             except Exception:
-                eventos.put(("erro", "Operação indisponível. Confira as dependências ou o dispositivo."))
+                self.eventos.put(("erro", "Operação indisponível. Confira dependências ou dispositivo."))
             finally:
-                eventos.put(("fim", ""))
+                self.eventos.put(("fim", ""))
 
         threading.Thread(target=trabalho, daemon=True).start()
 
-    def atualizar():
-        nonlocal ocupado
+    def atualizar(self):
+        if self.fechado:
+            return
         while True:
             try:
-                tipo, valor = eventos.get_nowait()
+                tipo, valor = self.eventos.get_nowait()
             except queue.Empty:
                 break
             if tipo == "fim":
-                ocupado = False
-                estado.set("Núcleo local disponível")
+                self.definir_ocupado(False)
+                self.estado.set("Pronta")
+                if self.pendencia is not None:
+                    self.rascunho(self.pendencia)
+                    self.pendencia = None
             elif tipo == "transcricao":
-                # Transcrição é apenas rascunho; o usuário revisa e envia.
-                entrada.delete(0, "end")
-                entrada.insert(0, valor)
-                entrada.focus_set()
+                self.pendencia = valor
+                self.adicionar("ZERO TWO", "Revise a transcrição e envie." if valor else "Não captei fala.")
             else:
-                adicionar("ZERO TWO", valor)
-        janela.after(80, atualizar)
+                self.adicionar("ZERO TWO", valor)
+        # Anima apenas um arco durante processamento; nenhum loop gráfico pesado.
+        if self.ocupado:
+            self.fase = (self.fase + 13) % 360
+            self.orbe.itemconfigure(self.arco, start=self.fase)
+        self.janela.after(60 if self.ocupado else 150, self.atualizar)
 
-    tk.Button(barra, text="Enviar", command=executar, bg=ROSA, fg=FUNDO,
-              relief="flat", padx=18, pady=6).pack(side="right")
-    if caminho_voz:
-        tk.Button(barra, text="Microfone", command=lambda: executar(microfone=True),
-                  bg=PAINEL, fg=TEXTO, relief="flat", padx=12, pady=6).pack(side="right", padx=6)
-    entrada.bind("<Return>", lambda evento: executar())
-    entrada.focus_set()
-    janela.after(80, atualizar)
+    def fechar(self):
+        # Evita interromper gravações ou operações em andamento.
+        if self.ocupado:
+            self.estado.set("Aguarde a operação terminar para fechar.")
+            return
+        self.fechado = True
+        self.janela.destroy()
+
+
+def abrir_desktop(agente, caminho_voz=None):
+    janela = tk.Tk()
+    Desktop(janela, agente, caminho_voz)
     janela.mainloop()

@@ -20,4 +20,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m compileall -q zero_two tests
-      - run: python -m unittest discover -s tests -v
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a python -m unittest discover -s tests -v
+      - if: runner.os == 'Windows'
+        run: python -m unittest discover -s tests -v
