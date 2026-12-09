@@ -1,9 +1,10 @@
 """Núcleo local independente de interface e modelo."""
 import sqlite3
+from difflib import get_close_matches
 from http.client import HTTPException
 from time import monotonic
 from . import __version__
-from .intencoes import reconhecer
+from .intencoes import reconhecer, ALVOS
 from .ferramentas import FERRAMENTAS
 from .habilidades import Registro
 from .memoria import Memoria
@@ -15,6 +16,8 @@ class ZeroTwo:
         self.modelo = modelo
         self.registro = Registro()
         self._confirmacao_ate = 0
+        self._atalho_pendente = None
+        self._atalho_ate = 0
         for nome, ferramenta in FERRAMENTAS.items():
             self.registro.registrar(nome, ferramenta)
         self.registro.registrar("guardar", self.memoria.guardar)
@@ -27,6 +30,17 @@ class ZeroTwo:
             return "Informe um comando de até 1000 caracteres."
         intencao, argumentos = reconhecer(texto)
         try:
+            if intencao == "confirmar_atalho":
+                alvo = self._atalho_pendente
+                self._atalho_pendente = None
+                self._confirmacao_ate = 0
+                if alvo is None or self._atalho_ate <= monotonic():
+                    return "Nenhum atalho aguardando confirmação."
+                return self.registro.obter("abrir").executar(alvo=alvo)
+            self._atalho_pendente = None
+            if intencao == "cancelar":
+                self._confirmacao_ate = 0
+                return "Operação pendente cancelada."
             if intencao == "confirmar_limpar":
                 if self._confirmacao_ate <= monotonic():
                     return "Digite limpar memória primeiro."
@@ -48,7 +62,18 @@ class ZeroTwo:
             if intencao == "ajuda":
                 return (FERRAMENTAS["ajuda"]() +
                         "\nMemória: guarde chave=valor | lembrar chave | memórias | esqueça chave | limpar memória"
+                        "\nExemplos naturais: quanto é 2+2? | pode abrir GitHub? | procure sobre Python"
                         "\nIA opcional: ia sua pergunta")
+            if intencao == "abrir":
+                alvo = argumentos["alvo"]
+                # Só sugere nomes semelhantes; nunca executa uma aproximação.
+                if alvo not in ALVOS and alvo.isalpha() and len(alvo) >= 4:
+                    sugestoes = get_close_matches(alvo, sorted(ALVOS), n=2, cutoff=0.72)
+                    if len(sugestoes) == 1:
+                        self._atalho_pendente = sugestoes[0]
+                        self._atalho_ate = monotonic() + 30
+                        return (f"Você quis dizer {sugestoes[0]}? "
+                                "Digite confirmar atalho em até 30 segundos ou cancelar.")
             habilidade = self.registro.obter(intencao)
             if habilidade is None:
                 return "Ainda não reconheço esse pedido. Digite ajuda."

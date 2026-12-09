@@ -1,4 +1,4 @@
-# Zero Two — 0.3.0
+# Zero Two — 0.4.0
 
 Assistente pessoal local e modular em Python. Evolução do bot original com ideias da Akame. O núcleo funciona sem internet, GPU, API paga ou modelo de IA. Pesquisa e sites usam o navegador.
 
@@ -15,6 +15,12 @@ A interface desktop usa Tkinter, que pode precisar de instalação separada em a
 ## Identity: interface desktop
 
 Central de comando com identidade rosa e grafite, indicador de atividade animado, atalhos de habilidades, painel de privacidade, menu recolhível e limpeza apenas visual da conversa. Atalhos preenchem o campo de comando sem executar automaticamente. Durante processamento, os controles de envio ficam bloqueados; voz e IA continuam opcionais. Ctrl+L limpa a tela sem apagar notas.
+
+## Cognition: reconhecimento local de linguagem
+
+Exemplos: "Zero Two, quanto é 2+2?", "Você pode abrir o GitHub?", "procure sobre Ciência de Dados", "anote que projeto é Caju", "o que você lembra sobre projeto?". O mecanismo usa padrões e normalização, não um LLM. Argumentos de pesquisa e valores de notas mantêm acentos e caixa.
+
+Se um nome de atalho permitido estiver escrito incorretamente, o sistema pode sugerir uma única correspondência. Só executa depois de receber "confirmar atalho" em até 30 segundos. "cancelar" ou outro comando invalida a sugestão. Não interpreta frases vagas como comandos nem abre URLs arbitrárias.
 
 ## Comandos
 
